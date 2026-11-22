@@ -15,7 +15,7 @@ class MainUi(QWidget):
         self.setObjectName("main_ui")
         self.setStyleSheet("""
             QWidget#main_ui {
-                background-color : #0e1117;
+                background-color : #0d111a;
             }
         """)
         self.setFixedSize(900, 580)
@@ -384,8 +384,8 @@ class MainUi(QWidget):
         sidebar.setFixedWidth(200)
         sidebar.setStyleSheet("""
         QFrame{
-            background-color: #111827;
-            border-right: 1px solid #23304a;
+            background-color: #0a0d15;
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
             }
         """)
         sidebar_layout = QVBoxLayout(sidebar)
@@ -858,16 +858,14 @@ class UsersPage(QWidget):
         super().__init__()
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 20, 20, 20)
 
         header_layout = QHBoxLayout()
 
         self.chat_server = chat_server
         self.image_path = image_path
 
-        header_icon = QLabel()
-        header_icon.setPixmap(QPixmap(f"{self.image_path}/users.png").scaled(30, 30, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
-        header_icon.setFixedSize(40, 40)
-        header_label = QLabel("All Users")
+        header_label = QLabel("Users")
         header_label.setStyleSheet("""
         QLabel {
             color: #d1d5db;
@@ -875,6 +873,15 @@ class UsersPage(QWidget):
             font-weight: 500;
             }
         """)
+
+        self.user_count = QLabel()
+        self.user_count.setStyleSheet("""
+            QLabel {
+                color: rgba(255, 255, 255, 0.5);
+                font-size: 12px;
+            }
+        """)
+
         search_user_box = QLineEdit()
         search_user_box.setPlaceholderText("Search...")
         search_user_box.setFixedWidth(220)
@@ -892,53 +899,34 @@ class UsersPage(QWidget):
             }
         """)
 
-        header_layout.addWidget(header_icon)
         header_layout.addWidget(header_label)
+        header_layout.addWidget(self.user_count)
         header_layout.addStretch()
         header_layout.addWidget(search_user_box)
 
-        font = QFont()
-        font.setPointSize(13)
-
         self.table = QTableWidget()
-        self.table.setColumnCount(4)
-        self.table.setHorizontalHeaderLabels(["ID", "Username", "Status", "Actions"])
-        self.table.verticalHeader().hide()
-        self.table.setShowGrid(False)
-        self.table.setFont(font)
-        self.table.setSelectionMode(QTableWidget.NoSelection)
-        self.table.setEditTriggers(QTableWidget.NoEditTriggers)
-        self.table.setAlternatingRowColors(True)
-        self.table.verticalHeader().setDefaultSectionSize(45)
+        self.table.setColumnCount(3)
+        self.table.verticalHeader().setVisible(False)
+        self.table.horizontalHeader().setVisible(False)
+        self.table.verticalHeader().setDefaultSectionSize(50)
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
         self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
+        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
         self.table.setStyleSheet("""
-        QTableWidget {
-            background-color: #1e1e2f;
-            border: none;
-            color: white;
-        }
-        
-        QTableWidget::item {
-            padding: 8px;
-        }
-        
-        QHeaderView::section {
-            background-color: #26263b;
-            color: #d1d5db;
-            border: none;
-            padding: 8px;
-            font-weight: bold;
-        }
-        
-        QTableWidget::item:selected {
-            background-color: #3b82f6;
-        }
+            QTableWidget {
+                background-color: transparent;
+                border-top: 1px solid rgba(255, 255, 255, 0.05);
+                color: #e6edf3;
+                font-size: 14px;
+            }
+            QTableWidget::item {
+                padding-left: 12px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            }
         """)
-        
 
         layout.addLayout(header_layout)
         layout.addWidget(self.table)
@@ -947,11 +935,38 @@ class UsersPage(QWidget):
         user_list = self.chat_server.get_all_users()
         self.table.setRowCount(len(user_list))
 
+        total_users = len(user_list)
+        online_users = 0
+
+        online_icon = QIcon(f"{self.image_path}/online.png")
+        offline_icon = QIcon(f"{self.image_path}/offline.png")
+
         for row, user in enumerate(user_list):
-            self.table.setItem(row, 0, QTableWidgetItem(str(user['id'])))
-            self.table.setItem(row, 1, QTableWidgetItem(user['username']))
-            self.table.setItem(row, 2, QTableWidgetItem(user['status']))
-            self.table.setCellWidget(row, 3, ActionButton(self.image_path))
+            username_label = QLabel(user['username'])
+            id_label = QLabel(f"#{str(user['id'])}")
+            id_label.setStyleSheet("color: rgba(255, 255, 255, 0.5); font-size: 11px;")
+
+            user_widget = QWidget()
+            user_widget_layout = QHBoxLayout(user_widget)
+            user_widget_layout.addWidget(username_label)
+            user_widget_layout.addWidget(id_label)
+            user_widget_layout.addStretch()
+
+            self.table.setCellWidget(row, 0, user_widget)
+
+            if user['status'] == "Online":
+                item = QTableWidgetItem(online_icon, user['status'])
+                item.setForeground(QColor("#86d48a"))
+                self.table.setItem(row, 1, item)
+                online_users += 1
+            else:
+                item = QTableWidgetItem(offline_icon, user['status'])
+                item.setForeground(QColor("#8b93a7"))
+                self.table.setItem(row, 1, item)
+
+            self.table.setCellWidget(row, 2, ActionButton(self.image_path))
+
+            self.user_count.setText(f"{total_users} total · {online_users} online")
 
 class ActionButton(QWidget):
     def __init__(self, image_path):
