@@ -34,7 +34,7 @@ class MainUi(QWidget):
         expiry_date, remaining_days, cert_issued, cert_status = validate_certificate()
         self.chat_server.init_database()
 
-        self.cpu_usage = "0"
+        self.disk_usage = "0"
         self.ram_usage = "0"
         self.incoming = "0"
         self.outgoing = "0"
@@ -63,29 +63,28 @@ class MainUi(QWidget):
         layout.setSpacing(0)
 
         main_screen = QWidget()
-        main_screen_layout = QVBoxLayout(main_screen)
-        main_screen_layout.setContentsMargins(10, 10, 10, 10)
+        main_screen_grid = QGridLayout(main_screen)
+        main_screen_grid.setSpacing(10)
 
         dashboard_button = SideButtons("Dashboard", f"{image_path}/home.png")
         dashboard_button.clicked.connect(lambda: self.stack.setCurrentWidget(main_screen))
+
         users_button = SideButtons("Users", f"{image_path}/users.png")
         users_button.clicked.connect(lambda: (self.stack.setCurrentWidget(self.users_page), self.users_page.load_users()))
+
         logs_button = SideButtons("Logs", f"{image_path}/logs.png")
         logs_button.setToolTip("Currently not available")
+
         settings_button = SideButtons("Settings", f"{image_path}/settings.png")
         settings_button.clicked.connect(lambda: self.stack.setCurrentWidget(self.settings_page))
+
         about_button = SideButtons("About", f"{image_path}/about.png")
         about_button.setToolTip("Currently not available")
 
-        cards_layout = QHBoxLayout()
-
-        cards_layout.addWidget(self.server_status_card)
-        cards_layout.addSpacing(5)
-        cards_layout.addWidget(self.total_users_card)
-        cards_layout.addSpacing(5)
-        cards_layout.addWidget(self.total_messages_card)
-        cards_layout.addSpacing(5)
-        cards_layout.addWidget(self.server_uptime_card)
+        main_screen_grid.addWidget(self.server_status_card, 0, 0)
+        main_screen_grid.addWidget(self.total_users_card, 0, 1)
+        main_screen_grid.addWidget(self.total_messages_card, 0, 2)
+        main_screen_grid.addWidget(self.server_uptime_card, 0, 3)
 
         server_info = QWidget()
         server_info.setStyleSheet("""
@@ -96,14 +95,13 @@ class MainUi(QWidget):
             }
         """)
         server_info_layout = QGridLayout(server_info)
-        server_info_layout.setSpacing(5)
 
         server_info_label = QLabel("Server Info")
         server_info_label.setStyleSheet("""
             QLabel {
                 color: #f3f4f6;
                 font-size: 15px;
-                font-weight: 600px;
+                font-weight: 600;
                 border: none;
             }
         """)
@@ -255,31 +253,17 @@ class MainUi(QWidget):
         server_info_layout.addWidget(ssl_expires_label, 10, 0)
         server_info_layout.addWidget(ssl_expires_placeholder_label, 10, 1, Qt.AlignmentFlag.AlignRight)
 
-        server_resources = QWidget()
-        server_resources_layout = QVBoxLayout(server_resources)
-        cpu_and_ram_stats_layout = QHBoxLayout()
-        incoming_and_outgoing_layout = QHBoxLayout()
+        self.disk_usage_card = StatCard("Disk Usage", f"{self.disk_usage} MB", "#facc15")
+        self.ram_usage_card = StatCard("RAM Usage", f"{self.ram_usage} MB", "#f472b6")
+        self.incoming_card = StatCard("Incoming", f"{self.incoming} KB/s", "#4ade80")
+        self.outgoing_card = StatCard("Outgoing", f"{self.outgoing} KB/s", "#fb923c")
 
-        server_statistics_and_resources_container = QHBoxLayout()
+        main_screen_grid.addWidget(self.disk_usage_card, 1, 0, Qt.AlignmentFlag.AlignTop)
+        main_screen_grid.addWidget(self.ram_usage_card, 1, 1, Qt.AlignmentFlag.AlignTop)
+        main_screen_grid.addWidget(self.incoming_card, 2, 0, Qt.AlignmentFlag.AlignBottom)
+        main_screen_grid.addWidget(self.outgoing_card, 2, 1, Qt.AlignmentFlag.AlignBottom)
 
-        self.cpu_percentage_card = StatCard("CPU Usage", f"{self.cpu_usage}%", "#facc15")
-        self.ram_usage_card = StatCard("RAM Usage", f"{self.ram_usage}MB", "#f472b6")
-        self.incoming_card = StatCard("Incoming", f"{self.incoming}KB/s", "#4ade80")
-        self.outgoing_card = StatCard("Outgoing", f"{self.outgoing}KB/s", "#fb923c")
-
-        cpu_and_ram_stats_layout.addWidget(self.cpu_percentage_card)
-        cpu_and_ram_stats_layout.addWidget(self.ram_usage_card)
-
-        incoming_and_outgoing_layout.addWidget(self.incoming_card)
-        incoming_and_outgoing_layout.addWidget(self.outgoing_card)
-
-        server_resources_layout.addLayout(cpu_and_ram_stats_layout)
-        server_resources_layout.addLayout(incoming_and_outgoing_layout)
-
-        server_statistics_and_resources_container.addWidget(server_resources)
-        server_statistics_and_resources_container.addWidget(server_info)
-
-        recent_logs_and_active_clients_container = QHBoxLayout()
+        main_screen_grid.addWidget(server_info, 1, 2, 2, 2)
 
         recent_logs_card = QFrame()
         recent_logs_card.setObjectName("recent_logs_card")
@@ -336,9 +320,8 @@ class MainUi(QWidget):
         active_clients_card_layout.addLayout(active_clients_card_header_layout)
         active_clients_card_layout.addLayout(self.active_clients_card_first_clients_layout)
 
-        recent_logs_and_active_clients_container.addWidget(recent_logs_card)
-        recent_logs_and_active_clients_container.addSpacing(5)
-        recent_logs_and_active_clients_container.addWidget(active_clients_card)
+        main_screen_grid.addWidget(recent_logs_card, 3, 0, 1, 2)
+        main_screen_grid.addWidget(active_clients_card, 3, 2, 1, 2)
 
         server_control_box = QFrame()
         server_buttons_layout = QHBoxLayout(server_control_box)
@@ -372,13 +355,7 @@ class MainUi(QWidget):
         server_buttons_layout.addWidget(self.stop_server_button)
         server_buttons_layout.addStretch()
 
-        main_screen_layout.addLayout(cards_layout)
-        main_screen_layout.addSpacing(10)
-        main_screen_layout.addLayout(server_statistics_and_resources_container)
-        main_screen_layout.addSpacing(10)
-        main_screen_layout.addLayout(recent_logs_and_active_clients_container)
-        main_screen_layout.addStretch()
-        main_screen_layout.addWidget(server_control_box)
+        main_screen_grid.addWidget(server_control_box, 5, 0, 1, 4)
 
         sidebar = QFrame()
         sidebar.setFixedWidth(200)
@@ -441,13 +418,13 @@ class MainUi(QWidget):
         QDesktopServices.openUrl(QUrl.fromLocalFile(self.local_file))
 
     def update_server_resource_values(self):
-        self.cpu_usage, self.ram_usage = resouce_statistic()
+        self.disk_usage, self.ram_usage = resouce_statistic()
         self.incoming, self.outgoing = self.chat_server.update_network_statistics()
 
-        self.cpu_percentage_card.set_value(f"{self.cpu_usage}%")
-        self.ram_usage_card.set_value(f"{self.ram_usage}MB")
-        self.incoming_card.set_value(f"{self.incoming}KB/s")
-        self.outgoing_card.set_value(f"{self.outgoing}KB/s")
+        self.disk_usage_card.set_value(f"{self.disk_usage} MB")
+        self.ram_usage_card.set_value(f"{self.ram_usage} MB")
+        self.incoming_card.set_value(f"{self.incoming} KB/s")
+        self.outgoing_card.set_value(f"{self.outgoing} KB/s")
 
     def refresh_first_clients(self, clients):
         while self.active_clients_card_first_clients_layout.count():
@@ -474,8 +451,7 @@ class StatCard(QFrame):
                 border-radius: 7px;
             }
         """)
-        self.setFixedHeight(80)
-
+        self.setFixedSize(160, 80)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 10, 10, 10)
@@ -493,7 +469,7 @@ class StatCard(QFrame):
             QLabel {{
                 color: {text_color};
                 font-size: 17px;
-                font-weight: 700px;
+                font-weight: 600;
             }}
         """)
 
@@ -929,6 +905,7 @@ class UsersPage(QWidget):
         """)
 
         layout.addLayout(header_layout)
+        layout.addSpacing(20)
         layout.addWidget(self.table)
 
     def load_users(self):

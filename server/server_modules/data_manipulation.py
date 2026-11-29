@@ -5,7 +5,6 @@ from datetime import datetime
 import psutil
 
 process = psutil.Process()
-process.cpu_percent()
 
 def local_data_file():
     app_name = "BiteWire_Server"
@@ -63,7 +62,10 @@ def validate_certificate():
         return None, None, None, "Invalid"
 
 def resouce_statistic():
-    return str(process.cpu_percent()), str(process.memory_info().rss // 1024 // 1024)
+    data_dir = local_data_file()
+    data_size = os.path.getsize(data_dir)
+
+    return data_size, str(process.memory_info().rss // 1024 // 1024)
 
 def images_file():
     data_dir = local_data_file()
